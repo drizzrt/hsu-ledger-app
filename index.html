@@ -30,6 +30,19 @@
     if (id) localStorage.setItem(KEY, id);
     else id = localStorage.getItem(KEY) || "";
   } catch (e) {}
+  // 登入狀態、夜晚模式等設定存在外殼這邊（主畫面 App 的 Google 框框每次都會被清空）
+  var STORE = "hsu_ledger_store";
+  function load() { try { return JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) { return {}; } }
+  window.addEventListener("message", function (e) {
+    if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin) || !e.data) return;
+    if (e.data.hsu === "hello") {
+      e.source.postMessage({ hsu: "data", data: load() }, e.origin);
+    } else if (e.data.hsu === "set" && /^hsu_[a-z_]+$/.test(e.data.k)) {
+      var d = load();
+      if (e.data.v == null) delete d[e.data.k]; else d[e.data.k] = String(e.data.v);
+      try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (err) {}
+    }
+  });
   if (id) {
     if (!new URLSearchParams(location.search).get("id")) history.replaceState(null, "", "?id=" + id);
     var f = document.createElement("iframe");
